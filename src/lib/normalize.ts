@@ -42,3 +42,78 @@ export function parseYCJobs(markdown: string): Job[] {
 
   return jobs;
 }
+
+export function parseRemoteOK(markdown: string): Job[] {
+  const jobs: Job[] = [];
+
+  const jobRegex =
+    /\[([^\]]+)\]\((https:\/\/remoteok\.com\/remote-jobs\/[^\)]+)\)/g;
+
+  let match;
+  while ((match = jobRegex.exec(markdown)) !== null) {
+    const title = match[1].trim();
+    const url = match[2];
+
+    if (title.length < 5 || title.includes("🏝") || title.includes("RSS"))
+      continue;
+
+    const context = markdown.slice(
+      Math.max(0, match.index - 200),
+      match.index + 200,
+    );
+
+    const companyMatch = context.match(/\*\*([^*]+)\*\*/);
+    const company = companyMatch ? companyMatch[1].trim() : "Unknown";
+
+    jobs.push({
+      id: url.split("/").pop() || Math.random().toString(),
+      title,
+      company,
+      location: "Remote",
+      url,
+      postedAt: "",
+      source: "remoteok",
+      tags: [],
+      saved: false,
+    });
+  }
+
+  return jobs;
+}
+
+export function parseWWR(markdown: string): Job[] {
+  const jobs: Job[] = [];
+
+  const jobRegex =
+    /\[([^\]]+)\]\((https:\/\/weworkremotely\.com\/remote-jobs\/[^\)]+)\)/g;
+
+  let match;
+  while ((match = jobRegex.exec(markdown)) !== null) {
+    const title = match[1].trim();
+    const url = match[2];
+
+    if (title.length < 5) continue;
+
+    const context = markdown.slice(
+      Math.max(0, match.index - 200),
+      match.index + 200,
+    );
+
+    const companyMatch = context.match(/\*\*([^*]+)\*\*/);
+    const company = companyMatch ? companyMatch[1].trim() : "Unknown";
+
+    jobs.push({
+      id: url.split("/").pop() || Math.random().toString(),
+      title,
+      company,
+      location: "Remote",
+      url,
+      postedAt: "",
+      source: "weworkremotely",
+      tags: [],
+      saved: false,
+    });
+  }
+
+  return jobs;
+}
