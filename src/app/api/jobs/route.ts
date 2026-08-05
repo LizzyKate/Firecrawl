@@ -1,26 +1,24 @@
 import { NextResponse } from "next/server";
 import firecrawl from "@/lib/firecrawl";
 import { parseYCJobs, parseRemoteOK, parseWWR } from "@/lib/normalize";
+import { getCached, setCached } from "@/lib/cache";
 
 export async function GET() {
+  // Return cached result if available
+  const cached = getCached("jobs");
+  if (cached) {
+    return NextResponse.json({ jobs: cached, cached: true });
+  }
+
   const [ycResult, remoteOKResult, wwrResult] = await Promise.allSettled([
     firecrawl.scrape("https://www.ycombinator.com/jobs", {
       formats: ["markdown"],
     }),
-    firecrawl.scrape("https://remoteok.com", {
-      formats: ["markdown"],
-      waitFor: 3000,
-    }),
+    firecrawl.scrape("https://remoteok.com", { formats: ["markdown"] }),
     firecrawl.scrape("https://weworkremotely.com/remote-jobs", {
       formats: ["markdown"],
     }),
   ]);
-
-  console.log("Scraping results:");
-
-  console.log("YC:", ycResult.status);
-  console.log("RemoteOK:", remoteOKResult.status);
-  console.log("WWR:", wwrResult.status);
 
   const jobs = [
     ...(ycResult.status === "fulfilled"
@@ -34,7 +32,6 @@ export async function GET() {
       : []),
   ];
 
-  // Deduplicate by title + company
   const seen = new Set();
   const deduped = jobs.filter((job) => {
     const key = `${job.title}-${job.company}`.toLowerCase();
@@ -43,6 +40,11 @@ export async function GET() {
     return true;
   });
 
-  console.log("Total jobs:", deduped.length);
-  return NextResponse.json({ jobs: deduped });
+  setCached("jobs", deduped);
+
+  return NextResponse.json({
+    jobs: deduped,
+    cached: false,
+    lastUpdated: new Date().toISOString(),
+  });
 }
